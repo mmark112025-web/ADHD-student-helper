@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distraction Tracker | ADHD Student Helper</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="task-three">
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="ADHD Student Helper home">
+      <span class="brand-mark">A</span>
+      <span>ADHD Student Helper</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="task-one.html">Smart Focus Timer</a>
+      <a href="task-two.html">Assignment Breakdown</a>
+      <a href="task-three.html">Distraction Tracker</a>
+    </nav>
+  </header>
+
+  <main class="tracker-shell">
+    <section class="tracker-intro">
+      <p class="eyebrow">Reflection tool</p>
+      <h1>Distraction Tracker</h1>
+      <p>
+        Log distractions while studying, spot patterns, and learn when focus is strongest.
+      </p>
+    </section>
+
+    <section class="tracker-layout" aria-label="Distraction Tracker">
+      <article class="tracker-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Log distraction</p>
+            <h2>What pulled focus?</h2>
+          </div>
+          <span class="points-pill"><span id="distraction-total">0</span> logs</span>
+        </div>
+
+        <div class="quick-distractions" aria-label="Common distractions">
+          <button class="duration-button active" type="button" data-distraction="Phone notification">Phone notification</button>
+          <button class="duration-button" type="button" data-distraction="Social media">Social media</button>
+          <button class="duration-button" type="button" data-distraction="Daydreaming">Daydreaming</button>
+          <button class="duration-button" type="button" data-distraction="Hunger">Hunger</button>
+          <button class="duration-button" type="button" data-distraction="Noise">Noise</button>
+        </div>
+
+        <label class="field-label" for="custom-distraction">Custom distraction</label>
+        <input id="custom-distraction" class="task-input" type="text" placeholder="Type a different distraction">
+
+        <div class="tracker-fields">
+          <div>
+            <label class="field-label" for="distraction-day">Day</label>
+            <select id="distraction-day" class="tracker-select">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label" for="distraction-time">Time</label>
+            <select id="distraction-time" class="tracker-select">
+              <option>Morning</option>
+              <option>Afternoon</option>
+              <option>Evening</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label" for="distraction-duration">Time distracted</label>
+            <select id="distraction-duration" class="tracker-select">
+              <option value="30">30 minutes</option>
+              <option value="60">1 hour</option>
+              <option value="90">1 hour 30 minutes</option>
+              <option value="120">2 hours</option>
+              <option value="150">2 hours 30 minutes</option>
+              <option value="180">3 hours</option>
+              <option value="210">3 hours 30 minutes</option>
+              <option value="240">4 hours</option>
+              <option value="270">4 hours 30 minutes</option>
+              <option value="300">5 hours</option>
+              <option value="330">5 hours 30 minutes</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="focus-rating">Focus strength before distraction</label>
+        <input id="focus-rating" class="focus-range" type="range" min="1" max="5" value="3">
+        <p class="range-note"><span id="focus-rating-label">3</span> out of 5</p>
+
+        <div class="breakdown-actions">
+          <button class="button primary" id="log-distraction" type="button">Log Distraction</button>
+          <button class="button secondary" id="load-sample-distractions" type="button">Load Sample Week</button>
+          <button class="button secondary" id="clear-distractions" type="button">Reset</button>
+        </div>
+      </article>
+
+      <article class="insight-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Patterns</p>
+            <h2>Study insights</h2>
+          </div>
+        </div>
+
+        <div class="insight-grid">
+          <div class="insight-card">
+            <span id="top-distraction">None yet</span>
+            <small>Most common distraction</small>
+          </div>
+          <div class="insight-card">
+            <span id="best-focus-time">None yet</span>
+            <small>Strongest focus time</small>
+          </div>
+          <div class="insight-card">
+            <span id="trend-summary">No trend yet</span>
+            <small>Weekly trend</small>
+          </div>
+          <div class="insight-card">
+            <span id="total-distraction-time">0 minutes</span>
+            <small>Total time distracted</small>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="chart-grid" aria-label="Distraction charts">
+      <article class="chart-panel">
+        <p class="eyebrow">Chart 01</p>
+        <h2>Most common distractions</h2>
+        <canvas id="distraction-chart" width="640" height="360"></canvas>
+      </article>
+
+      <article class="chart-panel">
+        <p class="eyebrow">Chart 02</p>
+        <h2>Times when focus is strongest</h2>
+        <canvas id="focus-time-chart" width="640" height="360"></canvas>
+      </article>
+
+      <article class="chart-panel">
+        <p class="eyebrow">Chart 03</p>
+        <h2>Weekly distraction time</h2>
+        <canvas id="weekly-trend-chart" width="640" height="360"></canvas>
+      </article>
+    </section>
+
+    <section class="log-panel" aria-label="Recent distraction logs">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Recent logs</p>
+          <h2>What has been tracked</h2>
+        </div>
+      </div>
+      <ul class="distraction-log" id="distraction-log"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p id="footer-note">ADHD Student Helper</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
