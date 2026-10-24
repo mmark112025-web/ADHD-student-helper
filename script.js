@@ -1,21 +1,26 @@
-const pageMap = {
-  home: 'index.html',
-  'task-one': 'task-one.html',
-  'task-two': 'task-two.html',
-  'task-three': 'task-three.html'
+const spaViews = document.querySelectorAll('.spa-view');
+const spaLinks = document.querySelectorAll('.spa-link');
+const validRoutes = new Set(['home', 'focus', 'breakdown', 'tracker']);
+
+const showRoute = (requestedRoute) => {
+  const route = validRoutes.has(requestedRoute) ? requestedRoute : 'home';
+  spaViews.forEach((view) => {
+    view.hidden = view.dataset.view !== route;
+  });
+  document.querySelectorAll('.site-nav .spa-link').forEach((link) => {
+    const active = link.dataset.route === route;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  document.body.dataset.page = route;
+  window.scrollTo({ top: 0, behavior: 'auto' });
 };
 
-const currentPage = document.body.dataset.page;
-const currentPath = pageMap[currentPage];
-
-document.querySelectorAll('.site-nav a').forEach((link) => {
-  const href = link.getAttribute('href');
-
-  if (href === currentPath) {
-    link.classList.add('active');
-    link.setAttribute('aria-current', 'page');
-  }
-});
+const routeFromHash = () => window.location.hash.slice(1) || 'home';
+spaLinks.forEach((link) => link.addEventListener('click', () => showRoute(link.dataset.route)));
+window.addEventListener('hashchange', () => showRoute(routeFromHash()));
+showRoute(routeFromHash());
 
 const footerNote = document.querySelector('#footer-note');
 
@@ -23,10 +28,172 @@ if (footerNote) {
   footerNote.textContent = `ADHD Student Helper - ${new Date().getFullYear()}`;
 }
 
+const spotifyTriggers = document.querySelectorAll('.spotify-widget-trigger');
+
+if (spotifyTriggers.length) {
+  const spotifyDialog = document.createElement('dialog');
+  spotifyDialog.className = 'spotify-widget';
+  spotifyDialog.id = 'spotify-widget';
+  spotifyDialog.setAttribute('aria-labelledby', 'spotify-widget-title');
+
+  const widgetHeader = document.createElement('div');
+  widgetHeader.className = 'spotify-widget-header';
+
+  const widgetHeading = document.createElement('div');
+  const widgetEyebrow = document.createElement('p');
+  widgetEyebrow.className = 'eyebrow';
+  widgetEyebrow.textContent = 'Study soundtrack';
+  const widgetTitle = document.createElement('h2');
+  widgetTitle.id = 'spotify-widget-title';
+  widgetTitle.textContent = 'Study Playlist';
+  widgetHeading.append(widgetEyebrow, widgetTitle);
+
+  const closeWidget = document.createElement('button');
+  closeWidget.className = 'spotify-widget-close';
+  closeWidget.type = 'button';
+  closeWidget.setAttribute('aria-label', 'Close Spotify playlist');
+  closeWidget.textContent = '×';
+  widgetHeader.append(widgetHeading, closeWidget);
+
+  const spotifyFrame = document.createElement('iframe');
+  spotifyFrame.className = 'spotify-embed';
+  spotifyFrame.title = 'Spotify Study Playlist';
+  spotifyFrame.src = 'https://open.spotify.com/embed/playlist/62rUlcPhrLl7emwGg9Ay2O?utm_source=generator&theme=0';
+  spotifyFrame.width = '100%';
+  spotifyFrame.height = '500';
+  spotifyFrame.loading = 'lazy';
+  spotifyFrame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+  spotifyFrame.setAttribute('allowfullscreen', '');
+
+  spotifyDialog.append(widgetHeader, spotifyFrame);
+  document.body.append(spotifyDialog);
+
+  const openWidget = (event) => {
+    event.preventDefault();
+    if (!spotifyDialog.open) spotifyDialog.show();
+  };
+
+  spotifyTriggers.forEach((trigger) => trigger.addEventListener('click', openWidget));
+  closeWidget.addEventListener('click', () => spotifyDialog.close());
+  spotifyDialog.addEventListener('click', (event) => {
+    if (event.target === spotifyDialog) spotifyDialog.close();
+  });
+}
+
+const assignmentTriggers = document.querySelectorAll('.assignments-widget-trigger');
+
+if (assignmentTriggers.length) {
+  const storageKey = 'adhd-helper-assignments';
+  const assignmentsDialog = document.createElement('dialog');
+  assignmentsDialog.className = 'assignments-widget';
+  assignmentsDialog.id = 'assignments-widget';
+  assignmentsDialog.setAttribute('aria-labelledby', 'assignments-widget-title');
+  assignmentsDialog.innerHTML = `
+    <div class="assignments-widget-header">
+      <div>
+        <p class="eyebrow">Stay on track</p>
+        <h2 id="assignments-widget-title">My Assignments</h2>
+      </div>
+      <button class="assignments-widget-close" type="button" aria-label="Close assignments checklist">×</button>
+    </div>
+    <form class="assignment-form">
+      <label class="sr-only" for="new-assignment">Add an assignment</label>
+      <input id="new-assignment" class="task-input" type="text" maxlength="100" placeholder="Add an assignment…" required>
+      <button class="button primary compact" type="submit">Add</button>
+    </form>
+    <p class="assignment-summary" aria-live="polite"></p>
+    <ul class="assignment-list" aria-label="Assignment checklist"></ul>
+    <p class="assignment-empty">No assignments yet. Add one above to get started.</p>
+  `;
+  document.body.append(assignmentsDialog);
+
+  const form = assignmentsDialog.querySelector('.assignment-form');
+  const input = assignmentsDialog.querySelector('#new-assignment');
+  const list = assignmentsDialog.querySelector('.assignment-list');
+  const summary = assignmentsDialog.querySelector('.assignment-summary');
+  const emptyMessage = assignmentsDialog.querySelector('.assignment-empty');
+  const closeButton = assignmentsDialog.querySelector('.assignments-widget-close');
+  let assignments = [];
+
+  try {
+    const storedAssignments = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(storedAssignments)) assignments = storedAssignments;
+  } catch (error) {
+    assignments = [];
+  }
+
+  const saveAssignments = () => localStorage.setItem(storageKey, JSON.stringify(assignments));
+
+  const renderAssignments = () => {
+    list.replaceChildren();
+    assignments.forEach((assignment) => {
+      const item = document.createElement('li');
+      if (assignment.completed) item.classList.add('completed');
+
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = assignment.completed;
+      checkbox.setAttribute('aria-label', `Mark ${assignment.text} as ${assignment.completed ? 'incomplete' : 'complete'}`);
+      checkbox.addEventListener('change', () => {
+        assignment.completed = checkbox.checked;
+        saveAssignments();
+        renderAssignments();
+      });
+
+      const text = document.createElement('span');
+      text.textContent = assignment.text;
+      label.append(checkbox, text);
+
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'assignment-remove';
+      removeButton.textContent = 'Remove';
+      removeButton.setAttribute('aria-label', `Remove ${assignment.text}`);
+      removeButton.addEventListener('click', () => {
+        assignments = assignments.filter((itemToKeep) => itemToKeep.id !== assignment.id);
+        saveAssignments();
+        renderAssignments();
+      });
+
+      item.append(label, removeButton);
+      list.append(item);
+    });
+
+    const completedCount = assignments.filter((assignment) => assignment.completed).length;
+    summary.textContent = assignments.length
+      ? `${completedCount} of ${assignments.length} completed`
+      : 'Your checklist is clear.';
+    emptyMessage.hidden = assignments.length > 0;
+  };
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    assignments.push({ id: `${Date.now()}-${Math.random()}`, text, completed: false });
+    saveAssignments();
+    renderAssignments();
+    form.reset();
+    input.focus();
+  });
+
+  assignmentTriggers.forEach((trigger) => trigger.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (!assignmentsDialog.open) assignmentsDialog.show();
+    input.focus();
+  }));
+  closeButton.addEventListener('click', () => assignmentsDialog.close());
+  assignmentsDialog.addEventListener('click', (event) => {
+    if (event.target === assignmentsDialog) assignmentsDialog.close();
+  });
+  renderAssignments();
+}
+
 const focusTimer = document.querySelector('.focus-layout');
 
 if (focusTimer) {
-  const durationButtons = document.querySelectorAll('.duration-button');
+  const durationButtons = focusTimer.querySelectorAll('.duration-button');
   const taskInput = document.querySelector('#task-name');
   const modeTitle = document.querySelector('#mode-title');
   const timeLeft = document.querySelector('#time-left');
@@ -38,8 +205,8 @@ if (focusTimer) {
   const newBreakButton = document.querySelector('#new-break');
   const breakSuggestion = document.querySelector('#break-suggestion');
   const sessionStatus = document.querySelector('#session-status');
-  const sessionDots = document.querySelectorAll('.session-dot');
-  const badgeList = document.querySelectorAll('.badge');
+  const sessionDots = focusTimer.querySelectorAll('.session-dot');
+  const badgeList = focusTimer.querySelectorAll('.badge');
   const pointsCount = document.querySelector('#points-count');
 
   const breakIdeas = [
@@ -222,290 +389,29 @@ if (assignmentTool) {
   const breakdownCount = document.querySelector('#breakdown-count');
   const nextStep = document.querySelector('#next-step');
 
-  let currentSteps = [];
-
-  const templates = {
-    unitySidescroller: {
-      priority: 10,
-      keywords: ['unity', '2d unity', 'unity 2d', 'side scroller', 'sidescroller', 'platformer'],
-      steps: [
-        'Write a one-sentence game idea and list the player goal',
-        'Create a new 2D Unity project',
-        'Make folders for Scenes, Scripts, Sprites, Prefabs, and Materials',
-        'Create a test level with ground platforms and a background',
-        'Add a player object with Rigidbody2D and Collider2D',
-        'Write or add a player movement script for running and jumping',
-        'Set up the camera to follow the player',
-        'Create collectible items or obstacles',
-        'Add enemies, hazards, or pits for challenge',
-        'Build a start point, finish point, and restart behavior',
-        'Add UI for score, lives, or level progress',
-        'Playtest the level and write down three fixes',
-        'Polish controls, spacing, and difficulty',
-        'Build or export the game for submission'
-      ]
-    },
-    godotGame: {
-      priority: 10,
-      keywords: ['godot', 'gdscript', 'node2d', 'characterbody2d', 'godot game'],
-      steps: [
-        'Write a one-sentence game idea and list the player goal',
-        'Create a new Godot project and choose a 2D scene',
-        'Make folders for Scenes, Scripts, Sprites, Audio, and UI',
-        'Create a Player scene with CharacterBody2D, CollisionShape2D, and Sprite2D',
-        'Add a GDScript movement script for running and jumping',
-        'Create a TileMap or simple platform scene for the first test level',
-        'Add a Camera2D that follows the player',
-        'Create coins, gems, or pickups with Area2D',
-        'Add hazards or enemies with collision detection',
-        'Add a start point, goal area, and restart behavior',
-        'Create a simple UI scene for score, lives, or progress',
-        'Playtest the level and write down three fixes',
-        'Adjust jump height, speed, platform spacing, and difficulty',
-        'Export or package the Godot project for submission'
-      ]
-    },
-    gameProject: {
-      priority: 5,
-      keywords: ['game', 'video game', '2d game', 'side scroller', 'sidescroller', 'platformer'],
-      steps: [
-        'Write the game goal and win condition',
-        'Choose the engine or tool you will use',
-        'Sketch the player, level, obstacles, and ending',
-        'Create the project and organize folders',
-        'Build a tiny test level',
-        'Add player movement and collision',
-        'Add one obstacle or enemy',
-        'Add one collectible or score rule',
-        'Add a start, restart, and finish',
-        'Playtest and list three changes',
-        'Polish the controls and visuals',
-        'Export or submit the game'
-      ]
-    },
-    animalCellModel: {
-      priority: 10,
-      keywords: ['animal cell', 'cell model', 'cell organism', 'animal cell organism', 'cell project'],
-      steps: [
-        'Look up a labeled animal cell diagram',
-        'List the required organelles from the rubric',
-        'Choose a base for the cell membrane, such as a bowl, foam half-sphere, or poster board',
-        'Pick materials for the nucleus, mitochondria, ribosomes, ER, Golgi body, cytoplasm, and cell membrane',
-        'Sketch where each organelle will go before gluing anything',
-        'Build the cell membrane and cytoplasm area first',
-        'Add the nucleus and label it clearly',
-        'Add mitochondria, ribosomes, endoplasmic reticulum, and Golgi body',
-        'Create a small label card explaining what each organelle does',
-        'Check that every required cell part is included',
-        'Clean up glue, spelling, labels, and presentation details',
-        'Practice explaining the model in 30 seconds'
-      ]
-    },
-    coding: {
-      priority: 4,
-      keywords: ['code', 'coding', 'program', 'app', 'website', 'html', 'css', 'javascript', 'python', 'java'],
-      steps: [
-        'Write what the program should do in one sentence',
-        'List the main features',
-        'Sketch the screen or output',
-        'Create the project files',
-        'Build the smallest working version',
-        'Add one feature at a time',
-        'Test each feature with sample input',
-        'Fix errors and clean up names',
-        'Add comments where the code is confusing',
-        'Run a final test and submit'
-      ]
-    },
-    paper: {
-      priority: 4,
-      keywords: ['paper', 'essay', 'report', 'history', 'english', 'research'],
-      steps: [
-        'Pick topic',
-        'Find 3 sources',
-        'Create outline',
-        'Write introduction',
-        'Write body paragraphs',
-        'Edit paper'
-      ]
-    },
-    test: {
-      priority: 4,
-      keywords: ['test', 'exam', 'quiz', 'study'],
-      steps: [
-        'List the test topics',
-        'Mark the hardest topic',
-        'Review notes for 15 minutes',
-        'Make 8 practice questions',
-        'Take a short practice quiz',
-        'Pack materials for test day'
-      ]
-    },
-    reading: {
-      priority: 4,
-      keywords: ['read', 'reading', 'chapter', 'book', 'article'],
-      steps: [
-        'Preview headings',
-        'Read 5 pages',
-        'Write 3 key points',
-        'Circle confusing parts',
-        'Summarize the reading',
-        'Review summary before class'
-      ]
-    },
-    presentation: {
-      priority: 4,
-      keywords: ['presentation', 'slides', 'slideshow', 'powerpoint', 'speech'],
-      steps: [
-        'Write the main message',
-        'List 3 to 5 supporting points',
-        'Create a slide outline',
-        'Add simple text to each slide',
-        'Add images, charts, or examples',
-        'Write speaker notes',
-        'Practice out loud once',
-        'Check timing and submit'
-      ]
-    },
-    math: {
-      priority: 4,
-      keywords: ['math', 'algebra', 'geometry', 'calculus', 'equation', 'problem set'],
-      steps: [
-        'Read every problem once',
-        'Circle the problems that look hardest',
-        'Do one easy problem first',
-        'Write formulas or rules needed',
-        'Solve problems in small groups',
-        'Check answers for skipped steps',
-        'Ask for help on the hardest remaining problem',
-        'Review and submit'
-      ]
-    },
-    scienceLab: {
-      priority: 4,
-      keywords: ['lab', 'experiment', 'biology', 'chemistry', 'physics'],
-      steps: [
-        'Read the lab question',
-        'List materials and variables',
-        'Write a short hypothesis',
-        'Set up the data table',
-        'Complete the procedure step by step',
-        'Record observations and measurements',
-        'Make a graph or summary',
-        'Write the conclusion',
-        'Check formatting and submit'
-      ]
-    },
-    creative: {
-      priority: 4,
-      keywords: ['poster', 'art', 'drawing', 'comic', 'story', 'design'],
-      steps: [
-        'Write the main idea',
-        'Collect 2 or 3 references',
-        'Make a rough sketch',
-        'Choose colors or style',
-        'Create the first draft',
-        'Add details and labels',
-        'Check the rubric',
-        'Make final edits and submit'
-      ]
-    },
-    project: {
-      priority: 1,
-      keywords: ['project', 'model', 'build', 'make', 'create'],
-      steps: [
-        'Define final goal',
-        'Gather materials',
-        'Make a rough plan',
-        'Complete first small part',
-        'Finish remaining parts',
-        'Review and submit'
-      ]
-    },
-    generic: {
-      keywords: [],
-      steps: [
-      'Read the instructions',
-      'Name the final thing you need to turn in',
-      'List tools, websites, notes, or materials needed',
-      'Break the work into 3 smaller parts',
-      'Do the first 10-minute part',
-      'Check the rubric or requirements',
-      'Finish, review, and submit'
-      ]
-    }
+  const addStepForm = document.querySelector('#add-step-form');
+  const newStepInput = document.querySelector('#new-step');
+  let stepId = 0;
+  let activeRequest = null;
+  const requestStatus = document.querySelector('#breakdown-request-status');
+  const updateMoveButtons = (loading = Boolean(activeRequest)) => {
+    [...stepList.children].forEach((item, index, items) => {
+      item.querySelector('.step-move-up').disabled = loading || index === 0;
+      item.querySelector('.step-move-down').disabled = loading || index === items.length - 1;
+    });
   };
-
-  const cleanAssignmentName = (assignment) => {
-    return assignment
-      .replace(/[.?!]/g, '')
-      .replace(/^(make|create|build|do|complete|finish|write|prepare)\s+/i, '')
-      .trim() || 'the assignment';
-  };
-
-  const makeGoalSteps = (assignment) => {
-    const goal = cleanAssignmentName(assignment);
-
-    return [
-      `Write the final goal: ${goal}`,
-      `Find one example or reference for ${goal}`,
-      `List the parts, features, or requirements ${goal} must include`,
-      `Choose the materials, tools, or software needed for ${goal}`,
-      `Make a quick sketch or outline of ${goal}`,
-      `Build the first visible piece of ${goal}`,
-      `Add the next 2 or 3 important details`,
-      `Compare ${goal} to the rubric or example`,
-      `Fix missing pieces, unclear labels, or weak spots`,
-      `Prepare ${goal} for turning in or presenting`
-    ];
-  };
-
-  const makeModelSteps = (assignment) => {
-    const model = cleanAssignmentName(assignment);
-
-    return [
-      `Find a clear reference picture for ${model}`,
-      `List the parts that must appear in the model`,
-      `Choose a base shape and main materials`,
-      `Sketch where each part will go`,
-      `Build the largest structure first`,
-      `Add the smaller structures one at a time`,
-      `Label each required part clearly`,
-      `Write one short explanation for each label`,
-      `Check the model against the assignment rubric`,
-      `Clean up the model and practice explaining it`
-    ];
-  };
-
-  const chooseTemplate = (assignment) => {
-    const text = assignment.toLowerCase();
-    const rankedTemplates = Object.values(templates)
-      .filter((template) => template.keywords.length)
-      .map((template) => {
-        const score = template.keywords.reduce((total, keyword) => {
-          return text.includes(keyword) ? total + keyword.split(' ').length : total;
-        }, 0);
-
-        return { score, priority: template.priority || 0, steps: template.steps };
-      })
-      .sort((a, b) => (b.score + b.priority) - (a.score + a.priority));
-
-    if (rankedTemplates[0]?.score > 0) {
-      return rankedTemplates[0].steps;
-    }
-
-    if (text.includes('model') || text.includes('diorama')) {
-      return makeModelSteps(assignment);
-    }
-
-    if (text.includes('make') || text.includes('create') || text.includes('build')) {
-      return makeGoalSteps(assignment);
-    }
-
-    return templates.generic.steps;
+  const setLoading = (loading) => {
+    breakdownButton.disabled = loading;
+    exampleButton.disabled = loading;
+    breakdownButton.textContent = loading ? 'Breaking it down…' : 'Break It Down';
+    assignmentTool.setAttribute('aria-busy', String(loading));
+    stepList.querySelectorAll('button, textarea, input').forEach((control) => { control.disabled = loading; });
+    addStepForm.querySelectorAll('button, textarea').forEach((control) => { control.disabled = loading; });
+    updateMoveButtons(loading);
   };
 
   const updateBreakdownProgress = () => {
+    updateMoveButtons();
     const checkboxes = stepList.querySelectorAll('input[type="checkbox"]');
     const completed = [...checkboxes].filter((checkbox) => checkbox.checked).length;
     const total = checkboxes.length;
@@ -529,16 +435,11 @@ if (assignmentTool) {
     });
   };
 
-  const renderSteps = (steps, assignment) => {
-    currentSteps = steps;
-    stepList.innerHTML = '';
-    assignmentTitle.textContent = assignment || 'Your smaller steps';
-
-    steps.forEach((step, index) => {
+  const appendStep = (step) => {
       const item = document.createElement('li');
       const checkbox = document.createElement('input');
       const label = document.createElement('label');
-      const checkboxId = `breakdown-step-${index}`;
+      const checkboxId = `breakdown-step-${stepId++}`;
 
       item.className = 'step-item';
       checkbox.type = 'checkbox';
@@ -548,32 +449,204 @@ if (assignmentTool) {
 
       checkbox.addEventListener('change', updateBreakdownProgress);
 
-      item.append(checkbox, label);
+      const actions = document.createElement('div');
+      actions.className = 'step-actions';
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'button secondary';
+      editButton.textContent = 'Edit';
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'button secondary step-delete';
+      deleteButton.textContent = 'Delete';
+      const moveControls = document.createElement('div');
+      moveControls.className = 'step-move-controls';
+      const moveUp = document.createElement('button');
+      const moveDown = document.createElement('button');
+      moveUp.type = moveDown.type = 'button';
+      moveUp.className = 'button secondary step-move-up';
+      moveDown.className = 'button secondary step-move-down';
+      moveUp.textContent = '↑';
+      moveDown.textContent = '↓';
+      moveUp.title = 'Move step up';
+      moveDown.title = 'Move step down';
+      const moveStep = (direction) => {
+        if (activeRequest) return;
+        const neighbor = direction === 'up' ? item.previousElementSibling : item.nextElementSibling;
+        if (!neighbor) return;
+        if (direction === 'up') stepList.insertBefore(item, neighbor);
+        else stepList.insertBefore(neighbor, item);
+        updateBreakdownProgress();
+        const position = [...stepList.children].indexOf(item) + 1;
+        requestStatus.textContent = `Step moved to position ${position} of ${stepList.children.length}.`;
+        const movedButton = direction === 'up' ? moveUp : moveDown;
+        const otherButton = direction === 'up' ? moveDown : moveUp;
+        (movedButton.disabled ? otherButton : movedButton).focus();
+      };
+      moveUp.addEventListener('click', () => moveStep('up'));
+      moveDown.addEventListener('click', () => moveStep('down'));
+      moveControls.append(moveUp, moveDown);
+      const updateActionLabels = () => {
+        checkbox.setAttribute('aria-label', label.textContent);
+        moveUp.setAttribute('aria-label', `Move step up: ${label.textContent}`);
+        moveDown.setAttribute('aria-label', `Move step down: ${label.textContent}`);
+        editButton.setAttribute('aria-label', `Edit step: ${label.textContent}`);
+        deleteButton.setAttribute('aria-label', `Delete step: ${label.textContent}`);
+      };
+      updateActionLabels();
+      editButton.addEventListener('click', () => {
+        if (activeRequest) return;
+        const form = document.createElement('form');
+        form.className = 'step-editor';
+        const editorLabel = document.createElement('label');
+        editorLabel.textContent = 'Step details';
+        editorLabel.htmlFor = `${checkboxId}-editor`;
+        const editor = document.createElement('textarea');
+        editor.id = editorLabel.htmlFor;
+        editor.className = 'assignment-input';
+        editor.rows = 3;
+        editor.required = true;
+        editor.value = label.textContent;
+        const save = document.createElement('button');
+        save.className = 'button primary';
+        save.type = 'submit';
+        save.textContent = 'Save';
+        const cancel = document.createElement('button');
+        cancel.className = 'button secondary';
+        cancel.type = 'button';
+        cancel.textContent = 'Cancel';
+        const closeEditor = () => {
+          form.remove();
+          label.hidden = false;
+          actions.hidden = false;
+          editButton.focus();
+        };
+        cancel.addEventListener('click', closeEditor);
+        editor.addEventListener('input', () => editor.setCustomValidity(''));
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (activeRequest) return;
+          const text = editor.value.trim();
+          if (!text) {
+            editor.setCustomValidity('Enter a step before saving.');
+            editor.reportValidity();
+            return;
+          }
+          label.textContent = text;
+          updateActionLabels();
+          closeEditor();
+          updateBreakdownProgress();
+        });
+        editor.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') { event.preventDefault(); closeEditor(); }
+        });
+        const editorActions = document.createElement('div');
+        editorActions.className = 'step-actions';
+        editorActions.append(save, cancel);
+        form.append(editorLabel, editor, editorActions);
+        label.hidden = true;
+        actions.hidden = true;
+        item.append(form);
+        editor.focus();
+      });
+      deleteButton.addEventListener('click', () => {
+        if (activeRequest) return;
+        const neighbor = item.nextElementSibling || item.previousElementSibling;
+        item.remove();
+        updateBreakdownProgress();
+        requestStatus.textContent = 'Step deleted.';
+        (neighbor ? neighbor.querySelector('button') : newStepInput).focus();
+      });
+      actions.append(editButton, deleteButton);
+      item.append(checkbox, label, actions, moveControls);
       stepList.append(item);
-    });
+  };
 
+  const renderSteps = (steps, assignment) => {
+    stepList.innerHTML = '';
+    assignmentTitle.textContent = assignment || 'Your smaller steps';
+    steps.forEach(appendStep);
     updateBreakdownProgress();
   };
 
-  const breakDownAssignment = () => {
-    const assignment = assignmentInput.value.trim() || 'Untitled assignment';
-    const steps = chooseTemplate(assignment);
-    renderSteps(steps, assignment);
+  newStepInput.addEventListener('input', () => newStepInput.setCustomValidity(''));
+  addStepForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (activeRequest) return;
+    const text = newStepInput.value.trim();
+    if (!text) {
+      newStepInput.setCustomValidity('Enter a step before adding it.');
+      newStepInput.reportValidity();
+      return;
+    }
+    appendStep(text);
+    updateBreakdownProgress();
+    newStepInput.value = '';
+    newStepInput.focus();
+    requestStatus.textContent = 'Step added.';
+  });
+
+  const breakDownAssignment = async () => {
+    if (activeRequest) return;
+    const assignment = assignmentInput.value.trim();
+    if (!assignment || assignment.length > 4000) {
+      requestStatus.textContent = 'Describe your assignment in 1–4,000 characters.';
+      assignmentInput.focus();
+      return;
+    }
+    const controller = new AbortController();
+    activeRequest = controller;
+    setLoading(true);
+    requestStatus.textContent = 'Creating your steps…';
+    const timeout = setTimeout(() => controller.abort(), 65000);
+    try {
+      const response = await fetch('/api/breakdown', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assignment }),
+        signal: controller.signal,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to create steps. Please try again.');
+      if (!Array.isArray(data.Steps) || data.Steps.length < 6 || data.Steps.length > 12 ||
+          data.Steps.some((step) => typeof step !== 'string' || !step.trim())) {
+        throw new Error('The response did not contain valid steps. Please try again.');
+      }
+      if (activeRequest !== controller) return;
+      renderSteps(data.Steps, assignment);
+      requestStatus.textContent = 'Your checklist is ready.';
+    } catch (error) {
+      if (activeRequest !== controller) return;
+      requestStatus.textContent = error.name === 'AbortError'
+        ? 'The request timed out. Please try again.'
+        : error instanceof TypeError || error instanceof SyntaxError
+          ? 'Unable to reach the breakdown service. Please try again.'
+          : error.message;
+    } finally {
+      clearTimeout(timeout);
+      if (activeRequest === controller) {
+        activeRequest = null;
+        setLoading(false);
+      }
+    }
   };
 
   breakdownButton.addEventListener('click', breakDownAssignment);
 
   exampleButton.addEventListener('click', () => {
-    assignmentInput.value = 'Write a 5-page history paper.';
+    assignmentInput.value = 'Complete 25 calculus questions.';
     breakDownAssignment();
   });
 
   clearButton.addEventListener('click', () => {
+    if (activeRequest) activeRequest.abort();
+    activeRequest = null;
+    setLoading(false);
+    requestStatus.textContent = '';
     assignmentInput.value = '';
-    currentSteps = [];
-    stepList.innerHTML = '';
-    assignmentTitle.textContent = 'Your smaller steps';
-    updateBreakdownProgress();
+    newStepInput.value = '';
+    newStepInput.setCustomValidity('');
+    renderSteps([], '');
   });
 
   assignmentInput.addEventListener('keydown', (event) => {
@@ -588,48 +661,46 @@ if (assignmentTool) {
     assignmentInput.value = sharedAssignment;
   }
 
-  renderSteps(chooseTemplate(assignmentInput.value), assignmentInput.value.trim());
+  renderSteps([], '');
 }
 
 const distractionTracker = document.querySelector('.tracker-layout');
 
 if (distractionTracker) {
-  const quickButtons = document.querySelectorAll('[data-distraction]');
+  const quickButtons = distractionTracker.querySelectorAll('[data-distraction]');
   const customInput = document.querySelector('#custom-distraction');
   const daySelect = document.querySelector('#distraction-day');
   const timeSelect = document.querySelector('#distraction-time');
   const durationSelect = document.querySelector('#distraction-duration');
-  const focusRange = document.querySelector('#focus-rating');
-  const focusRatingLabel = document.querySelector('#focus-rating-label');
   const logButton = document.querySelector('#log-distraction');
   const sampleButton = document.querySelector('#load-sample-distractions');
   const clearButton = document.querySelector('#clear-distractions');
   const totalLogs = document.querySelector('#distraction-total');
-  const topDistraction = document.querySelector('#top-distraction');
-  const bestFocusTime = document.querySelector('#best-focus-time');
+  const topApp = document.querySelector('#top-distraction');
+  const busiestTime = document.querySelector('#best-focus-time');
   const trendSummary = document.querySelector('#trend-summary');
-  const totalDistractionTime = document.querySelector('#total-distraction-time');
+  const totalAppTime = document.querySelector('#total-distraction-time');
   const logList = document.querySelector('#distraction-log');
-  const distractionCanvas = document.querySelector('#distraction-chart');
-  const focusCanvas = document.querySelector('#focus-time-chart');
+  const appCanvas = document.querySelector('#distraction-chart');
+  const timeCanvas = document.querySelector('#focus-time-chart');
   const weeklyCanvas = document.querySelector('#weekly-trend-chart');
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const times = ['Morning', 'Afternoon', 'Evening'];
-  const trackerStorageKey = 'threeTasksDistractions';
+  const trackerStorageKey = 'adhdStudentAppUsage';
 
-  let selectedDistraction = 'Phone notification';
+  let selectedApp = 'TikTok';
   let logs = [];
 
   const sampleLogs = [
-    { name: 'Phone notification', day: 'Monday', time: 'Morning', focus: 4, duration: 30 },
-    { name: 'Social media', day: 'Monday', time: 'Evening', focus: 2, duration: 90 },
-    { name: 'Noise', day: 'Tuesday', time: 'Afternoon', focus: 3, duration: 30 },
-    { name: 'Daydreaming', day: 'Wednesday', time: 'Afternoon', focus: 4, duration: 60 },
-    { name: 'Phone notification', day: 'Wednesday', time: 'Evening', focus: 2, duration: 30 },
-    { name: 'Hunger', day: 'Thursday', time: 'Morning', focus: 5, duration: 30 },
-    { name: 'Social media', day: 'Friday', time: 'Evening', focus: 2, duration: 120 },
-    { name: 'Noise', day: 'Saturday', time: 'Afternoon', focus: 3, duration: 60 },
-    { name: 'Phone notification', day: 'Sunday', time: 'Morning', focus: 4, duration: 30 }
+    { name: 'TikTok', day: 'Monday', time: 'Evening', duration: 90 },
+    { name: 'YouTube', day: 'Monday', time: 'Afternoon', duration: 60 },
+    { name: 'Discord', day: 'Tuesday', time: 'Evening', duration: 30 },
+    { name: 'Instagram', day: 'Wednesday', time: 'Morning', duration: 30 },
+    { name: 'TikTok', day: 'Wednesday', time: 'Evening', duration: 120 },
+    { name: 'Games', day: 'Thursday', time: 'Evening', duration: 60 },
+    { name: 'YouTube', day: 'Friday', time: 'Afternoon', duration: 90 },
+    { name: 'Games', day: 'Saturday', time: 'Evening', duration: 150 },
+    { name: 'TikTok', day: 'Sunday', time: 'Morning', duration: 30 }
   ];
 
   const formatDuration = (minutes) => {
@@ -663,21 +734,20 @@ if (distractionTracker) {
     localStorage.setItem(trackerStorageKey, JSON.stringify(logs));
   };
 
-  const countBy = (items, key) => {
-    return items.reduce((counts, item) => {
-      counts[item[key]] = (counts[item[key]] || 0) + 1;
-      return counts;
+  const sumDurationBy = (items, key) => {
+    return items.reduce((totals, item) => {
+      totals[item[key]] = (totals[item[key]] || 0) + (Number(item.duration) || 30);
+      return totals;
     }, {});
   };
 
-  const averageByTime = () => {
+  const usageByTime = () => {
     return times.map((time) => {
-      const matching = logs.filter((log) => log.time === time);
-      const average = matching.length
-        ? matching.reduce((total, log) => total + log.focus, 0) / matching.length
-        : 0;
+      const total = logs
+        .filter((log) => log.time === time)
+        .reduce((sum, log) => sum + (Number(log.duration) || 30), 0);
 
-      return { label: time, value: Number(average.toFixed(1)) };
+      return { label: time, value: total };
     });
   };
 
@@ -690,7 +760,7 @@ if (distractionTracker) {
     context.fillText(message, canvas.width / 2, canvas.height / 2);
   };
 
-  const drawBarChart = (canvas, data, maxValue, suffix = '') => {
+  const drawBarChart = (canvas, data, maxValue, valueFormatter = (value) => value) => {
     const context = canvas.getContext('2d');
     const padding = 44;
     const chartWidth = canvas.width - padding * 2;
@@ -717,7 +787,7 @@ if (distractionTracker) {
       context.fillStyle = '#10233f';
       context.font = '800 14px Arial';
       context.textAlign = 'center';
-      context.fillText(`${item.value}${suffix}`, x + barWidth / 2, y - 8);
+      context.fillText(valueFormatter(item.value), x + barWidth / 2, y - 8);
       context.fillStyle = '#52657f';
       context.font = '700 12px Arial';
       context.fillText(item.label, x + barWidth / 2, canvas.height - 16);
@@ -776,12 +846,12 @@ if (distractionTracker) {
   };
 
   const updateTracker = () => {
-    const distractionCounts = countBy(logs, 'name');
-    const commonData = Object.entries(distractionCounts)
+    const appTotals = sumDurationBy(logs, 'name');
+    const commonData = Object.entries(appTotals)
       .map(([label, value]) => ({ label, value }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 5);
-    const focusData = averageByTime();
+    const timeData = usageByTime();
     const weeklyData = days.map((day) => ({
       label: day,
       value: logs
@@ -789,20 +859,20 @@ if (distractionTracker) {
         .reduce((total, log) => total + (Number(log.duration) || 30), 0)
     }));
     const top = commonData[0];
-    const best = [...focusData].sort((a, b) => b.value - a.value)[0];
+    const busiest = [...timeData].sort((a, b) => b.value - a.value)[0];
     const firstHalf = weeklyData.slice(0, 3).reduce((total, item) => total + item.value, 0);
     const secondHalf = weeklyData.slice(4).reduce((total, item) => total + item.value, 0);
     const totalMinutes = logs.reduce((total, log) => total + (Number(log.duration) || 30), 0);
 
     totalLogs.textContent = logs.length;
-    topDistraction.textContent = top ? top.label : 'None yet';
-    bestFocusTime.textContent = best?.value ? `${best.label} (${best.value}/5)` : 'None yet';
-    totalDistractionTime.textContent = formatDuration(totalMinutes);
+    topApp.textContent = top ? `${top.label} (${formatShortDuration(top.value)})` : 'None yet';
+    busiestTime.textContent = busiest?.value ? `${busiest.label} (${formatShortDuration(busiest.value)})` : 'None yet';
+    totalAppTime.textContent = formatDuration(totalMinutes);
     trendSummary.textContent = logs.length
       ? secondHalf > firstHalf
-        ? 'More time lost later in the week'
+        ? 'More app time later in the week'
         : secondHalf < firstHalf
-          ? 'Less time lost later in the week'
+          ? 'Less app time later in the week'
           : 'Steady across the week'
       : 'No trend yet';
 
@@ -813,23 +883,23 @@ if (distractionTracker) {
       const meta = document.createElement('span');
 
       name.textContent = log.name;
-      meta.textContent = `${log.day} ${log.time} - ${formatDuration(log.duration || 30)} - focus ${log.focus}/5`;
+      meta.textContent = `${log.day} ${log.time} - ${formatDuration(log.duration || 30)}`;
       item.append(name, meta);
       logList.append(item);
     });
 
     if (!logs.length) {
       const empty = document.createElement('li');
-      empty.innerHTML = '<strong>No distractions logged yet</strong><span>Log one or load the sample week to see charts.</span>';
+      empty.innerHTML = '<strong>No app time logged yet</strong><span>Log an app or load the sample week to see charts.</span>';
       logList.append(empty);
-      drawEmptyChart(distractionCanvas, 'No distraction data yet');
-      drawEmptyChart(focusCanvas, 'No focus data yet');
-      drawEmptyChart(weeklyCanvas, 'No weekly time trend yet');
+      drawEmptyChart(appCanvas, 'No app data yet');
+      drawEmptyChart(timeCanvas, 'No time-of-day data yet');
+      drawEmptyChart(weeklyCanvas, 'No weekly app trend yet');
       return;
     }
 
-    drawBarChart(distractionCanvas, commonData, Math.max(...commonData.map((item) => item.value)));
-    drawBarChart(focusCanvas, focusData, 5, '/5');
+    drawBarChart(appCanvas, commonData, Math.max(...commonData.map((item) => item.value)), formatShortDuration);
+    drawBarChart(timeCanvas, timeData, Math.max(30, ...timeData.map((item) => item.value)), formatShortDuration);
     drawLineChart(
       weeklyCanvas,
       weeklyData,
@@ -838,8 +908,8 @@ if (distractionTracker) {
     );
   };
 
-  const setSelectedDistraction = (value) => {
-    selectedDistraction = value;
+  const setSelectedApp = (value) => {
+    selectedApp = value;
     quickButtons.forEach((button) => {
       button.classList.toggle('active', button.dataset.distraction === value);
     });
@@ -848,29 +918,24 @@ if (distractionTracker) {
   quickButtons.forEach((button) => {
     button.addEventListener('click', () => {
       customInput.value = '';
-      setSelectedDistraction(button.dataset.distraction);
+      setSelectedApp(button.dataset.distraction);
     });
   });
 
   customInput.addEventListener('input', () => {
     if (customInput.value.trim()) {
-      selectedDistraction = customInput.value.trim();
+      selectedApp = customInput.value.trim();
       quickButtons.forEach((button) => button.classList.remove('active'));
     }
   });
 
-  focusRange.addEventListener('input', () => {
-    focusRatingLabel.textContent = focusRange.value;
-  });
-
   logButton.addEventListener('click', () => {
-    const name = customInput.value.trim() || selectedDistraction;
+    const name = customInput.value.trim() || selectedApp;
     logs.push({
       name,
       day: daySelect.value,
       time: timeSelect.value,
-      duration: Number(durationSelect.value),
-      focus: Number(focusRange.value)
+      duration: Number(durationSelect.value)
     });
     customInput.value = '';
     saveLogs();
@@ -891,6 +956,5 @@ if (distractionTracker) {
 
   const savedLogs = JSON.parse(localStorage.getItem(trackerStorageKey) || '[]');
   logs = Array.isArray(savedLogs) ? savedLogs : [];
-  focusRatingLabel.textContent = focusRange.value;
   updateTracker();
 }

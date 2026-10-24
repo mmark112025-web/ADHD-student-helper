@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignment Breakdown | ADHD Student Helper</title>
   <link rel="stylesheet" href="styles.css">
+  <script>window.location.replace(`index.html${window.location.search}#breakdown`);</script>
 </head>
 <body data-page="task-two">
   <header class="site-header">
@@ -17,7 +18,9 @@
       <a href="index.html">Home</a>
       <a href="task-one.html">Smart Focus Timer</a>
       <a href="task-two.html">Assignment Breakdown</a>
-      <a href="task-three.html">Distraction Tracker</a>
+      <a href="task-three.html">App Duration Tracker</a>
+      <a class="assignments-widget-trigger" href="#assignments-widget">Assignments</a>
+      <a class="spotify-widget-trigger" href="#spotify-widget">Study Playlist</a>
     </nav>
   </header>
 
@@ -33,13 +36,15 @@
     <section class="breakdown-layout" aria-label="Assignment Breakdown tool">
       <article class="breakdown-panel">
         <label class="field-label" for="assignment-input">What assignment feels too big?</label>
-        <textarea id="assignment-input" class="assignment-input" rows="4">Write a 5-page history paper.</textarea>
+        <textarea id="assignment-input" class="assignment-input" rows="4" maxlength="4000">Write a 5-page history paper.</textarea>
 
         <div class="breakdown-actions">
           <button class="button primary" id="breakdown-button" type="button">Break It Down</button>
           <button class="button secondary" id="example-assignment" type="button">Use Example</button>
           <button class="button secondary" id="clear-steps" type="button">Reset</button>
         </div>
+
+        <p id="breakdown-request-status" role="status" aria-live="polite"></p>
 
         <div class="next-step-panel" aria-live="polite">
           <p class="eyebrow">Next tiny step</p>
@@ -62,6 +67,11 @@
 
         <p class="checklist-status" id="breakdown-status">No steps yet.</p>
         <ul class="step-list" id="step-list"></ul>
+        <form id="add-step-form" class="add-step-form">
+          <label class="field-label" for="new-step">Add your own step</label>
+          <textarea id="new-step" class="assignment-input" rows="2" required placeholder="What else do you need to do?"></textarea>
+          <button class="button secondary" type="submit">Add Step</button>
+        </form>
       </article>
     </section>
   </main>
